@@ -3,6 +3,6 @@ export const COLORS = {
     VierkantON: "#ff8800",
     VierkantOFF: "#ffffff",
     VierkantMUTED: "#6e6e6e",
-    Note: "#00000f",
+    Note: '#00000f',
     NoteStroke: "#161616"
 } as const;

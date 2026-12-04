@@ -73,9 +73,11 @@ function setup() {
         .position(10, 10)
         .style('font: 12px monospace; color: white;');
 
-    feedbackTekst = createDiv("")
-        .position(0, height - 50)
-        .style(`width: ${width}px; text-align: center; font: 24px monospace; color: black;`);
+    feedbackTekst = createDiv("").position(0, height - 50);
+    feedbackTekst.style("width", `${width}px`);
+    feedbackTekst.style("text-align", "center");
+    feedbackTekst.style("font", "24px monospace");
+    feedbackTekst.style("color", "black");
 
     for (let i = 0; i < midinoteArray.length; i++) {
         vierkanten.push(new Vierkant(COLORS.noteOn, COLORS.noteOff, COLORS.noteMuted));

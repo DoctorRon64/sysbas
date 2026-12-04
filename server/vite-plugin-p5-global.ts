@@ -78,7 +78,7 @@ export function p5GlobalPlugin(): Plugin {
         .map((name) => `(globalThis as any).${name} = ${name};`)
         .join("\n");
 
-      next = `import p5 from "../shared/p5-sound";\n${next}\n\n${register}\n(globalThis as any).__p5?.remove?.();\n(globalThis as any).__p5 = new p5();\n`;
+      next = `import p5 from "../shared/p5-sound";\nimport { Server, Client } from "../shared/osc";\n${next}\n\n${register}\n(globalThis as any).Server = Server;\n(globalThis as any).Client = Client;\n(globalThis as any).__p5?.remove?.();\n(globalThis as any).__p5 = new p5();\n`;
 
       return {
         code: next,

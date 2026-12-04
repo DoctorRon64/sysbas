@@ -7,7 +7,7 @@ This project gives you:
 - multiple project folders
 - every project can contain `index.html` + `main.ts`
 - browser <-> WebSocket bridge at `ws://localhost:8001/osc`
-- real OSC/UDP server on `127.0.0.1:9000`
+- real OSC/UDP server on `127.0.0.1:`
 
 ## Requirements
 

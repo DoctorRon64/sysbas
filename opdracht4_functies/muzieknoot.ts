@@ -1,7 +1,11 @@
-import p5 from "p5";
-
 export class MuziekNoot {
-    constructor(muziekNootColor: string, muziekNootStrokeColor: string, stokjelength: number, notesize: number, length: number) {
+    constructor(
+        muziekNootColor: ReturnType<typeof color>,
+        muziekNootStrokeColor: ReturnType<typeof color>,
+        stokjelength: number,
+        notesize: number,
+        length: number
+    ) {
         this.muziekNootColor = muziekNootColor;
         this.muziekNootStrokeColor = muziekNootStrokeColor;
         this.stokjelength = stokjelength;
@@ -11,8 +15,8 @@ export class MuziekNoot {
 
     private x: number = 0;
     private y: number = 0;
-    private muziekNootColor: string;
-    private muziekNootStrokeColor: string;
+    private muziekNootColor: ReturnType<typeof color>;
+    private muziekNootStrokeColor: ReturnType<typeof color>;
     private stokjelength: number = 0;
     private notesize: number = 0;
     private noteLength: number = 0;
@@ -20,6 +24,9 @@ export class MuziekNoot {
     update() {
         const stokjeX = this.x + this.notesize / 2;
         const stokjeTop = this.y - this.stokjelength;
+
+        push();
+        strokeWeight(1);
 
         // Nootstok
         stroke(this.muziekNootStrokeColor);
@@ -30,13 +37,15 @@ export class MuziekNoot {
         stroke(this.muziekNootStrokeColor);
         circle(this.x, this.y, this.notesize);
 
-        // Vlaggetjes
+        // Vlaggetjes: 8 = achtste, 16 = zestiende, anders kwart (geen vlag)
         if (this.noteLength >= 16) {
             this.tekenVlag(stokjeX, stokjeTop);
             this.tekenVlag(stokjeX, stokjeTop + this.notesize / 1.5);
         } else if (this.noteLength >= 8) {
             this.tekenVlag(stokjeX, stokjeTop);
         }
+
+        pop();
     }
 
     private tekenVlag(x: number, y: number): void {
@@ -47,8 +56,9 @@ export class MuziekNoot {
         beginShape();
         vertex(x, y);
         vertex(x + this.notesize, y + this.notesize / 2);
-        vertex(x + this.notesize / 2, y + this.notesize * 1.5);
         endShape();
+
+        strokeWeight(1);
     }
 
     setLength(length: number) {
@@ -59,8 +69,8 @@ export class MuziekNoot {
         this.x = x;
         this.y = y;
     }
-    
-    color(color: string) {
-        this.muziekNootColor = color;
+
+    color(c: ReturnType<typeof color>) {
+        this.muziekNootColor = c;
     }
 }

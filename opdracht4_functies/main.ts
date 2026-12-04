@@ -2,15 +2,16 @@ import { Vierkant } from "./vierkant";
 import { MuziekNoot } from "./muzieknoot";
 import { COLORS } from "./colors";
 import { Sneltoets } from "./sneltoets";
+import { tekst } from "./tekst";
 
 let performRandomAct: boolean = false;
 
 const sneltoetsen: Sneltoets[] = [
-    { toetsen: [' '], naam: 'spatie', beschrijving: 'play / pause', actie: () => { play = !play; return play ? 'play' : 'pause'; } },
+    { toetsen: [' '], naam: 'spatie', beschrijving: 'play / pause', actie: togglePlay },
     { toetsen: ['q'], beschrijving: 'alles randomizen', actie: randomizeAllValues },
     { toetsen: ['o'], beschrijving: 'notenlijst omdraaien', actie: () => reverse() },
-    { toetsen: ['r', 'arrowright'], naam: 'r / →', beschrijving: 'rechts roteren', actie: () => shiftLeft() },
-    { toetsen: ['l', 'arrowleft'], naam: 'l / ←', beschrijving: 'links roteren', actie: () => shiftRight() },
+    { toetsen: ['r', 'arrowright'], naam: 'r / →', beschrijving: 'rechts roteren', actie: () => shiftRight(1) },
+    { toetsen: ['l', 'arrowleft'], naam: 'l / ←', beschrijving: 'links roteren', actie: () => shiftLeft(1) },
     { toetsen: ['a'], beschrijving: 'random noot +', actie: () => addNote(randomNote()) },
     { toetsen: ['t'], beschrijving: 'toonsoort noot +', actie: () => addNote(randomNoteInScale()) },
     { toetsen: ['b'], beschrijving: 'laatste noot -', actie: () => deleteNote(true) },
@@ -29,25 +30,18 @@ type MuziekData = {
     midiNote: number;
     amplitude: number;
     length: number;
+    muted: boolean;
 };
 
 let muziekData: MuziekData[] = [
-    { midiNote: 60, amplitude: 0.9, length: 0.9 },
-    { midiNote: 64, amplitude: 0.4, length: 1 },
-    { midiNote: 67, amplitude: 0.6, length: 0.7 },
-    { midiNote: 72, amplitude: 0.3, length: 0.8 },
-    { midiNote: 71, amplitude: 0.5, length: 0.6 },
-    { midiNote: 60, amplitude: 0.7, length: 0.9 },
-    { midiNote: 73, amplitude: 0.4, length: 0.5 }
+    { midiNote: 60, amplitude: 0.9, length: 0.9, muted: false },
+    { midiNote: 64, amplitude: 0.4, length: 1, muted: false },
+    { midiNote: 67, amplitude: 0.6, length: 0.7, muted: false },
+    { midiNote: 72, amplitude: 0.3, length: 0.8, muted: false },
+    { midiNote: 71, amplitude: 0.5, length: 0.6, muted: false },
+    { midiNote: 60, amplitude: 0.7, length: 0.9, muted: false },
+    { midiNote: 73, amplitude: 0.4, length: 0.5, muted: false }
 ];
-
-// h. Verdere uitbreidingen
-// Voer een (of meerdere) van de volgende opdrachten uit:
-//     Zorg dat de vlaggetjes een vloeiende vorm hebben met bijvoorbeeld een bezier of spline curve.
-//     Zorg dat je sequence een combinatie van kwart ♩, achtste ♪ en zestiende ♬ noten bevat, dat de timing klopt en dat de noten de juiste vorm hebben.
-//     Een eigen creatieve uitbreiding.
-//     (beoordeling: zeer goed)
-
 
 const minAantalNoten: number = 2;
 const maxAantalNoten: number = 16;
@@ -57,13 +51,10 @@ const hoogsteNoot: number = 96;
 const grondtoon: number = 60;
 const toonladder: number[] = [0, 2, 4, 5, 7, 9, 11];
 
-let bpm: number = 300;
+let bpm: number = 500;
 let lastStepTime: number = 0;
 let stap: number = 0;
-let counter:  number = 0;
-
-let frameDivider: number = 8;
-const maxFrameDivider: number = 10;
+let counter: number = 0;
 let play: boolean = false;
 
 let vierkanten: Vierkant[] = [];
@@ -72,19 +63,27 @@ const maxGrootte:  number = 60;
 let afstand: number = 0;
 
 let volume: number = 0.5;
-let feedbackTekst:  ReturnType<typeof createDiv>;
+let feedbackTekst: ReturnType<typeof createDiv> | undefined;
+let legenda: ReturnType<typeof createDiv> | undefined;
 
 function setup() {
     createCanvas(800, 600, WEBGL);
 
-    createDiv(sneltoetsen.map((s) => `${s.naam ?? s.toetsen[0]} = ${s.beschrijving}`).join('<br>') +
-        '<br>↑ / ↓ = volume (ingedrukt houden)<br>klik = kubus muten')
-        .position(10, 10)
-        .style('font: 12px monospace; color: white;');
+    legenda = tekst(
+        legenda,
+        sneltoetsen.map((s) => `${s.naam ?? s.toetsen[0]} = ${s.beschrijving}`).join("<br>") +
+            "<br>↑ / ↓ = volume (ingedrukt houden)<br>klik = kubus muten",
+        10,
+        10,
+        { kleur: "white", grootte: 12 }
+    );
 
-    feedbackTekst = createDiv("")
-        .position(0, height - 50)
-        .style(`width: ${width}px; text-align: center; font: 24px monospace; color: black;`);
+    feedbackTekst = tekst(feedbackTekst, "", 0, height - 40, {
+        kleur: "black",
+        grootte: 24,
+        uitlijning: "center",
+        breedte: width,
+    });
 
     for (let i = 0; i < muziekData.length; i++) {
         vierkanten.push(createVierkant());
@@ -93,15 +92,30 @@ function setup() {
     randomizeAllValues();
 }
 
+function togglePlay(): string {
+    play = !play;
+    if (play) {
+        ensureAudio();
+        lastStepTime = millis();
+    }
+    return play ? 'play' : 'pause';
+}
+
 function randomizeAllValues() {
-    muziekData = muziekData.map(() => ({
+    muziekData = muziekData.map((data) => ({
         midiNote: randomNote(),
         amplitude: randomAmplitude(),
-        length: randomNoteLength()
+        length: randomNoteLength(),
+        muted: data.muted
     }));
-
-    frameDivider = round(random(5, maxFrameDivider));
     updateVierkanten();
+}
+
+/** Map duration factor (0.3..1) → vlaggetjes: 4=kwart, 8=achtste, 16=zestiende */
+function lengthToNoteValue(length: number): number {
+    if (length >= 0.75) return 4;
+    if (length >= 0.45) return 8;
+    return 16;
 }
 
 const randomNote = (): number => round(random(50, 90));
@@ -120,7 +134,8 @@ function addNote(noot: number): string | void {
     muziekData.push({
         midiNote: noot,
         amplitude: randomAmplitude(),
-        length: randomNoteLength()
+        length: randomNoteLength(),
+        muted: false
     });
 
     vierkanten.push(createVierkant());
@@ -193,17 +208,21 @@ function reverse() {
     muziekData.reverse();
 }
 
-function shiftLeft() {
-    muziekData.unshift(muziekData.pop()!);
+function shiftLeft(amount: number) {
+    for(let i: number = 0; i < amount; i++) {
+        muziekData.unshift(muziekData.pop()!)
+    }
 }
 
-function shiftRight() {
-    muziekData.push(muziekData.shift()!);
+function shiftRight(amount: number) {
+    for (let i: number = 0; i < amount; i++ ) {
+        muziekData.push(muziekData.shift()!);
+    }
 }
 
 function createVierkant(): Vierkant {
     return new Vierkant(COLORS.VierkantON, COLORS.VierkantOFF, COLORS.VierkantMUTED, new MuziekNoot(
-        COLORS.Note, color(0), 25, 10, 8)
+        color(COLORS.Note), color(COLORS.NoteStroke), 25, 10, 16)
     );
 }
 
@@ -218,15 +237,24 @@ function updateVierkanten() {
     );
 
     vierkanten.forEach((vierkant, i) => {
+        const data = muziekData[i];
         vierkant.size = grootte;
-        vierkant.noot = muziekData[i].midiNote;
+        vierkant.noot = data.midiNote;
+        vierkant.muted = data.muted;
+        vierkant.setNootLength(lengthToNoteValue(data.length));
     });
 }
 
 function voerUit(sneltoets: Sneltoets, label: string) {
     let melding = sneltoets.actie();
     updateVierkanten();
-    feedbackTekst.html(`[${label}] ${melding ?? sneltoets.beschrijving}`);
+    feedbackTekst = tekst(
+        feedbackTekst,
+        `[${label}] ${melding ?? sneltoets.beschrijving}`,
+        0,
+        height - 40,
+        { kleur: "black", grootte: 24, uitlijning: "center", breedte: width }
+    );
 }
 
 function draw() {
@@ -245,12 +273,12 @@ function tekenVierkanten() {
         let vierkant = vierkanten[i];
 
         let xpos = (frameCount * 2 + i * afstand) % width - width / 2;
-        //let ypos = sin(frameCount * 0.03 + i) * 30;
-        let ypos = 0;
+        let ypos = sin(frameCount * 0.03 + i) * 30;
+        //let ypos = 0;
 
         push();
         vierkant.move(xpos, ypos);
-        vierkant.tekst(vierkant.muted ? "mute" : vierkant.nootNaam(vierkant.noot));
+        vierkant.toonTekst(vierkant.muted ? "mute" : vierkant.nootNaam(vierkant.noot));
         vierkant.rotate(0.01);
         vierkant.color(play && i === counter, 1, vierkant.noot);
         vierkant.update();
@@ -272,31 +300,45 @@ function updateSequencer() {
 
     lastStepTime = millis();
 
+    // Tijd blijft tikken tijdens pause, maar de playhead schuift niet door.
+    if (!play || muziekData.length === 0) {
+        return;
+    }
+
     counter = stap % muziekData.length;
     const data = muziekData[counter];
 
-    if (play && !vierkanten[counter].muted && volume > 0) {
-        makeNote(data.midiNote, data.amplitude * volume, data.length * 1000);
+    if (!data.muted && volume > 0) {
+        makeNote(data.midiNote, data.amplitude * volume, data.length * 200);
     }
 
     stap++;
 }
 
-
 function updateVolume() {
     if (keyIsDown(UP_ARROW)) {
         volume = min(volume + 0.01, 1);
-        feedbackTekst.html(`[volume: ${round(volume, 2)}]`);
+        feedbackTekst = tekst(feedbackTekst, `[volume: ${round(volume, 2)}]`, 0, height - 40, {
+            kleur: "black",
+            grootte: 24,
+            uitlijning: "center",
+            breedte: width,
+        });
     }
 
     if (keyIsDown(DOWN_ARROW)) {
         volume = max(volume - 0.01, 0);
-        feedbackTekst.html(`[volume: ${round(volume, 2)}]`);
+        feedbackTekst = tekst(feedbackTekst, `[volume: ${round(volume, 2)}]`, 0, height - 40, {
+            kleur: "black",
+            grootte: 24,
+            uitlijning: "center",
+            breedte: width,
+        });
     }
 }
 
 function updateRandomActions() {
-    if (!performRandomAct || random() >= 0.1) {
+    if (!performRandomAct || random() >= 0.01) {
         return;
     }
 
@@ -320,9 +362,12 @@ function keyPressed() {
 }
 
 function mousePressed() {
-    for (let vierkant of vierkanten) {
-        if (vierkant.select(mouseX, mouseY)) {
-            vierkant.toggleMute();
+    ensureAudio();
+
+    for (let i = 0; i < vierkanten.length; i++) {
+        if (vierkanten[i].select(mouseX, mouseY)) {
+            muziekData[i].muted = !muziekData[i].muted;
+            vierkanten[i].muted = muziekData[i].muted;
         }
     }
 }

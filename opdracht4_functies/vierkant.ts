@@ -1,4 +1,5 @@
 import { MuziekNoot } from "./muzieknoot";
+import { tekst } from "./tekst";
 
 export class Vierkant {
     label: ReturnType<typeof createDiv>;
@@ -24,25 +25,30 @@ export class Vierkant {
         this.huidigeRand = color(0);
         this.muzieknoot = noot;
 
-        this.label = createDiv("");
-        this.label.style("color", "black");
-        this.label.style("font-family", "monospace");
-        this.label.style("transform", "translate(-50%, -50%)");
-        this.label.style("pointer-events", "none");
+        this.label = tekst(undefined, "", 0, 0, { kleur: "black", grootte: 12, midden: true });
     }
 
-    tekst(inhoud: string) {
-        this.label.html(inhoud);
-        this.label.position(this.x + width / 2, this.y + height / 1.9 + this.size);
+    toonTekst(inhoud: string) {
+        // WEBGL origin = midden; HTML overlay origin = linksboven
+        this.label = tekst(
+            this.label,
+            inhoud,
+            this.x + width / 2,
+            this.y + height / 2 + this.size * 0.9,
+            { kleur: "black", grootte: 12, midden: true }
+        );
     }
 
     nootMove(x: number, y: number) {
-        console.log(x,y);
-        this.muzieknoot?.move(x,y);
+        this.muzieknoot?.move(x, y);
     }
 
     nootUpdate() {
         this.muzieknoot?.update();
+    }
+
+    setNootLength(length: number) {
+        this.muzieknoot?.setLength(length);
     }
 
     toggleMute() {
@@ -54,16 +60,11 @@ export class Vierkant {
     }
 
     update() {
-        this.updateKleur();
         this.teken();
     }
 
     private teken() {
         box(this.size);
-    }
-
-    private updateKleur() {
-        // Kleurtransitie
     }
 
     rotate(angle: number) {
@@ -83,10 +84,12 @@ export class Vierkant {
     }
 
     select(mx: number, my: number): boolean {
-        // mouseX/mouseY beginnen linksboven, WEBGL-coördinaten in het midden
+        // mouseX/mouseY beginnen linksboven, WEBGL-coördinaten in het midden.
+        // Iets ruimere hitbox: kubus roteert, projectie is groter dan size/2.
         let dx: number = mx - width / 2 - this.x;
         let dy: number = my - height / 2 - this.y;
-        return abs(dx) <= this.size / 2 && abs(dy) <= this.size / 2;
+        const hit = this.size * 0.75;
+        return abs(dx) <= hit && abs(dy) <= hit;
     }
 
     color(aan: boolean, alpha: number = 1, noot?: number) {
@@ -114,8 +117,8 @@ export class Vierkant {
 
         this.huidigeKleur = lerpColor(this.huidigeKleur, c, this.lerpSnelheid);
         this.huidigeRand = lerpColor(this.huidigeRand, rand, this.lerpSnelheid);
+        this.muzieknoot?.color(lerpColor(this.huidigeKleur, c, this.lerpSnelheid));
         fill(this.huidigeKleur);
-        this.muzieknoot?.color(this.huidigeKleur);
         stroke(this.huidigeRand);
     }
 }
