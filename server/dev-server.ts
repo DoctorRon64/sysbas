@@ -1,4 +1,5 @@
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { watch } from "node:fs";
 import { promises as fs } from "node:fs";
@@ -577,11 +578,18 @@ async function main() {
       reject(error);
     });
 
-    httpServer.listen(HTTP_PORT, "127.0.0.1", () => resolve());
+    httpServer.listen(HTTP_PORT, "0.0.0.0", () => resolve());
   });
 
   console.log("");
   console.log(`Vite:      http://localhost:${HTTP_PORT}/`);
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list ?? []) {
+      if (net.family === "IPv4" && !net.internal) {
+        console.log(`Telefoon:  http://${net.address}:${HTTP_PORT}/`);
+      }
+    }
+  }
   console.log(`OSC UDP:   ${listenState.host}:${listenState.port}`);
   console.log(`OSC WS:    ws://localhost:${HTTP_PORT}/osc`);
   console.log(`Max → JS:  udpsend 127.0.0.1 ${listenState.port}`);

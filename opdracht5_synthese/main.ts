@@ -1,5 +1,3 @@
-// Keten: osc.disconnect(); osc.connect(env); env.disconnect(); env.connect(effect); env.play();
-
 enum Klank {
   Droog = "droog",
   Reverb = "reverb",
